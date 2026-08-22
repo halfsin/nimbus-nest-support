@@ -14,7 +14,8 @@ const topics = [
   {
     label: "Products & Bundles",
     description: "Compare bundles and find the right setup",
-    question: "What are the differences between the Starter, Complete, and Premium bundles?",
+    question:
+      "What are the differences between the Starter, Complete, and Premium bundles?",
   },
   {
     label: "Shipping",
@@ -43,6 +44,7 @@ const popularQuestions = [
 export default function Chat() {
   const [input, setInput] = useState("");
   const conversationRef = useRef<HTMLDivElement>(null);
+  const previousMessageCount = useRef(0);
 
   const { messages, sendMessage, status, error } = useChat();
 
@@ -57,166 +59,220 @@ export default function Chat() {
     setInput("");
   };
 
+  /*
+   * Keep the scroll position at the bottom of the conversation.
+   *
+   * - Smooth scrolling when a new message is added.
+   * - Instant scrolling while the AI is streaming so the conversation
+   *   doesn't constantly animate/jitter with every token.
+   */
   useEffect(() => {
     const container = conversationRef.current;
 
     if (!container) return;
 
-    container.scrollTo({
-      top: container.scrollHeight,
-      behavior: "smooth",
+    const isNewMessage = messages.length > previousMessageCount.current;
+
+    previousMessageCount.current = messages.length;
+
+    requestAnimationFrame(() => {
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior: isNewMessage ? "smooth" : "auto",
+      });
     });
   }, [messages, isLoading]);
 
   return (
-    <main className="min-h-screen bg-[#f7f7f8] text-zinc-950">
-      <div className="mx-auto flex min-h-screen w-full max-w-5xl flex-col px-0 sm:px-4 sm:py-4">
-        <div className="flex min-h-screen flex-1 flex-col overflow-hidden bg-white sm:min-h-[calc(100vh-2rem)] sm:rounded-2xl sm:border sm:border-zinc-200 sm:shadow-[0_20px_60px_rgba(0,0,0,0.07)]">
-          {/* Header */}
-          <header className="flex shrink-0 items-center justify-between border-b border-zinc-200 bg-white px-4 py-3.5 sm:px-6">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-950 text-sm font-semibold text-white shadow-sm">
-                {business.initials}
-              </div>
-
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h1 className="truncate text-sm font-semibold tracking-tight text-zinc-950">
-                    {business.name}
-                  </h1>
-
-                  <span className="hidden rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-500 sm:inline-flex">
-                    AI Support
-                  </span>
+    <>
+      <main className="h-[100dvh] w-full overflow-hidden bg-[#f7f7f8] text-zinc-950">
+        <div className="mx-auto h-full w-full max-w-5xl px-0 sm:h-full sm:px-4 sm:py-4">
+          <div className="flex h-full min-h-0 flex-col overflow-hidden bg-white sm:rounded-2xl sm:border sm:border-zinc-200 sm:shadow-[0_20px_60px_rgba(0,0,0,0.07)]">
+            {/* Header */}
+            <header className="flex shrink-0 items-center justify-between border-b border-zinc-200 bg-white px-4 py-3.5 sm:px-6">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-950 text-sm font-semibold text-white shadow-sm">
+                  {business.initials}
                 </div>
 
-                <div className="mt-0.5 flex items-center gap-1.5">
-                  <span className="relative flex h-1.5 w-1.5">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h1 className="truncate text-sm font-semibold tracking-tight text-zinc-950">
+                      {business.name}
+                    </h1>
 
-                  <p className="text-xs text-zinc-500">
-                    {business.description}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <div className="hidden items-center gap-1.5 text-[11px] text-zinc-400 sm:flex">
-                <ShieldIcon />
-                Knowledge-based answers
-              </div>
-
-              {messages.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    (window.location.href = `mailto:${business.supportEmail}`)
-                  }
-                  className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-600 transition hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950"
-                >
-                  Contact support
-                </button>
-              )}
-            </div>
-          </header>
-
-          {/* Conversation */}
-          <div
-            ref={conversationRef}
-            className="min-h-0 flex-1 overflow-y-auto scroll-smooth"
-          >
-            {messages.length === 0 ? (
-              <EmptyState onSelect={submitMessage} />
-            ) : (
-              <Conversation
-                messages={messages}
-                onSelect={submitMessage}
-                isLoading={isLoading}
-              />
-            )}
-
-            {error && (
-              <div className="mx-auto mb-5 max-w-3xl px-4 sm:px-6">
-                <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                  <div className="mt-0.5 shrink-0">
-                    <AlertIcon />
+                    <span className="hidden rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-500 sm:inline-flex">
+                      AI Support
+                    </span>
                   </div>
 
-                  <div>
-                    <p className="font-medium">Something went wrong</p>
-                    <p className="mt-0.5 text-xs leading-5 text-red-600">
-                      The assistant couldn't complete that request. Please try
-                      again.
+                  <div className="mt-0.5 flex items-center gap-1.5">
+                    <span className="relative flex h-1.5 w-1.5">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    </span>
+
+                    <p className="text-xs text-zinc-500">
+                      {business.description}
                     </p>
                   </div>
                 </div>
               </div>
-            )}
-          </div>
 
-          {/* Composer */}
-          <div className="shrink-0 border-t border-zinc-200 bg-white px-3 pb-3 pt-3 sm:px-5 sm:pb-4">
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                submitMessage(input);
-              }}
-              className="mx-auto max-w-3xl"
-            >
-              <div
-                className={`flex items-center gap-2 rounded-2xl border bg-white p-1.5 shadow-[0_2px_12px_rgba(0,0,0,0.04)] transition ${
-                  isLoading
-                    ? "border-zinc-200 bg-zinc-50"
-                    : "border-zinc-300 focus-within:border-zinc-400 focus-within:ring-4 focus-within:ring-zinc-100"
-                }`}
-              >
-                <input
-                  value={input}
-                  disabled={isLoading}
-                  onChange={(event) => setInput(event.currentTarget.value)}
-                  placeholder={
-                    isLoading
-                      ? "Nimbus Nest Support is thinking..."
-                      : "Ask about products, shipping, returns..."
-                  }
-                  className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-zinc-950 outline-none placeholder:text-zinc-400 disabled:cursor-not-allowed"
-                  aria-label="Ask Nimbus Nest Support"
-                />
-
-                <button
-                  type="submit"
-                  disabled={!input.trim() || isLoading}
-                  aria-label="Send message"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-950 text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-25"
-                >
-                  {isLoading ? (
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-500 border-t-white" />
-                  ) : (
-                    <ArrowUpIcon />
-                  )}
-                </button>
-              </div>
-
-              <div className="mt-2 flex items-center justify-between px-1">
-                <div className="flex items-center gap-1.5 text-[11px] text-zinc-400">
+              <div className="flex items-center gap-2">
+                <div className="hidden items-center gap-1.5 text-[11px] text-zinc-400 sm:flex">
                   <ShieldIcon />
-                  <span>
-                    Answers are based on {business.name}'s provided information.
-                  </span>
+                  Knowledge-based answers
                 </div>
 
-                <span className="hidden text-[11px] text-zinc-400 sm:block">
-                  AI-powered support
-                </span>
+                {messages.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      (window.location.href = `mailto:${business.supportEmail}`)
+                    }
+                    className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-600 transition hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950"
+                  >
+                    Contact support
+                  </button>
+                )}
               </div>
-            </form>
+            </header>
+
+            {/* Conversation
+                This is now the ONLY scrollable area.
+                The header and composer stay locked in place.
+            */}
+            <div
+              ref={conversationRef}
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth"
+            >
+              {messages.length === 0 ? (
+                <EmptyState onSelect={submitMessage} />
+              ) : (
+                <Conversation
+                  messages={messages}
+                  onSelect={submitMessage}
+                  isLoading={isLoading}
+                />
+              )}
+
+              {error && (
+                <div className="mx-auto mb-5 max-w-3xl px-4 sm:px-6">
+                  <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    <div className="mt-0.5 shrink-0">
+                      <AlertIcon />
+                    </div>
+
+                    <div>
+                      <p className="font-medium">Something went wrong</p>
+
+                      <p className="mt-0.5 text-xs leading-5 text-red-600">
+                        The assistant couldn't complete that request. Please
+                        try again.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Composer
+                Also shrink-0, so it never gets pushed off screen.
+            */}
+            <div className="shrink-0 border-t border-zinc-200 bg-white px-3 pb-3 pt-3 sm:px-5 sm:pb-4">
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  submitMessage(input);
+                }}
+                className="mx-auto max-w-3xl"
+              >
+                <div
+                  className={`flex items-center gap-2 rounded-2xl border bg-white p-1.5 shadow-[0_2px_12px_rgba(0,0,0,0.04)] transition ${
+                    isLoading
+                      ? "border-zinc-200 bg-zinc-50"
+                      : "border-zinc-300 focus-within:border-zinc-400 focus-within:ring-4 focus-within:ring-zinc-100"
+                  }`}
+                >
+                  <input
+                    value={input}
+                    disabled={isLoading}
+                    onChange={(event) =>
+                      setInput(event.currentTarget.value)
+                    }
+                    placeholder={
+                      isLoading
+                        ? "Nimbus Nest Support is thinking..."
+                        : "Ask about products, shipping, returns..."
+                    }
+                    className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-zinc-950 outline-none placeholder:text-zinc-400 disabled:cursor-not-allowed"
+                    aria-label="Ask Nimbus Nest Support"
+                  />
+
+                  <button
+                    type="submit"
+                    disabled={!input.trim() || isLoading}
+                    aria-label="Send message"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-950 text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-25"
+                  >
+                    {isLoading ? (
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-500 border-t-white" />
+                    ) : (
+                      <ArrowUpIcon />
+                    )}
+                  </button>
+                </div>
+
+                <div className="mt-2 flex items-center justify-between px-1">
+                  <div className="flex items-center gap-1.5 text-[11px] text-zinc-400">
+                    <ShieldIcon />
+
+                    <span>
+                      Answers are based on {business.name}'s provided
+                      information.
+                    </span>
+                  </div>
+
+                  <span className="hidden text-[11px] text-zinc-400 sm:block">
+                    AI-powered support
+                  </span>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
-      </div>
-    </main>
+      </main>
+
+      {/* Custom internal scrollbar */}
+      <style jsx global>{`
+        .overflow-y-auto {
+          scrollbar-width: thin;
+          scrollbar-color: #d4d4d8 transparent;
+        }
+
+        .overflow-y-auto::-webkit-scrollbar {
+          width: 7px;
+        }
+
+        .overflow-y-auto::-webkit-scrollbar-track {
+          background: transparent;
+        }
+
+        .overflow-y-auto::-webkit-scrollbar-thumb {
+          background: #d4d4d8;
+          border-radius: 999px;
+          border: 2px solid transparent;
+          background-clip: padding-box;
+        }
+
+        .overflow-y-auto::-webkit-scrollbar-thumb:hover {
+          background: #a1a1aa;
+          border: 2px solid transparent;
+          background-clip: padding-box;
+        }
+      `}</style>
+    </>
   );
 }
 
@@ -282,9 +338,11 @@ function EmptyState({
         <div className="mt-9">
           <div className="mb-3 flex items-center gap-2">
             <span className="h-px flex-1 bg-zinc-100" />
+
             <p className="px-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-zinc-400">
               Popular questions
             </p>
+
             <span className="h-px flex-1 bg-zinc-100" />
           </div>
 
@@ -313,6 +371,7 @@ function EmptyState({
         {/* Trust indicator */}
         <div className="mt-8 flex items-center justify-center gap-2 text-[11px] text-zinc-400">
           <ShieldIcon />
+
           <span>
             Responses are grounded in Nimbus Nest&apos;s support information
           </span>
@@ -365,7 +424,9 @@ function Conversation({
                         {business.name}
                       </span>
 
-                      <span className="text-[10px] text-zinc-400">Support</span>
+                      <span className="text-[10px] text-zinc-400">
+                        Support
+                      </span>
                     </div>
                   )}
 
@@ -387,35 +448,33 @@ function Conversation({
                     {!isUser &&
                       isLoading &&
                       messageIndex === messages.length - 1 &&
-                      textParts.length === 0 && (
-                        <ThinkingIndicator />
-                      )}
+                      textParts.length === 0 && <ThinkingIndicator />}
                   </div>
 
-                  {!isUser && messageIndex === messages.length - 1 && !isLoading && (
-                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onSelect(
-                            "I need to speak with someone from support."
-                          )
-                        }
-                        className="text-[11px] font-medium text-zinc-400 transition hover:text-zinc-800"
-                      >
-                        Talk to support
-                      </button>
+                  {!isUser &&
+                    messageIndex === messages.length - 1 &&
+                    !isLoading && (
+                      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onSelect(
+                              "I need to speak with someone from support."
+                            )
+                          }
+                          className="text-[11px] font-medium text-zinc-400 transition hover:text-zinc-800"
+                        >
+                          Talk to support
+                        </button>
 
-                      <span className="text-[10px] text-zinc-300">
-                        ·
-                      </span>
+                        <span className="text-[10px] text-zinc-300">·</span>
 
-                      <span className="flex items-center gap-1.5 text-[10px] text-zinc-400">
-                        <ShieldIcon />
-                        Knowledge-based answer
-                      </span>
-                    </div>
-                  )}
+                        <span className="flex items-center gap-1.5 text-[10px] text-zinc-400">
+                          <ShieldIcon />
+                          Knowledge-based answer
+                        </span>
+                      </div>
+                    )}
                 </div>
               </div>
             </div>
@@ -574,6 +633,7 @@ function SparkleIcon() {
         d="M12 3L13.8 9.2L20 11L13.8 12.8L12 19L10.2 12.8L4 11L10.2 9.2L12 3Z"
         fill="currentColor"
       />
+
       <path
         d="M19 16L19.7 18.3L22 19L19.7 19.7L19 22L18.3 19.7L16 19L18.3 18.3L19 16Z"
         fill="currentColor"
@@ -598,6 +658,7 @@ function ShieldIcon() {
         strokeWidth="1.2"
         strokeLinejoin="round"
       />
+
       <path
         d="M5.7 8L7.3 9.5L10.5 6.3"
         stroke="currentColor"
@@ -624,12 +685,14 @@ function TruckIcon() {
         strokeWidth="1.2"
         strokeLinejoin="round"
       />
+
       <path
         d="M9.5 7H12L14 9V11H9.5V7Z"
         stroke="currentColor"
         strokeWidth="1.2"
         strokeLinejoin="round"
       />
+
       <circle
         cx="4.5"
         cy="11.5"
@@ -637,6 +700,7 @@ function TruckIcon() {
         stroke="currentColor"
         strokeWidth="1.2"
       />
+
       <circle
         cx="11.5"
         cy="11.5"
@@ -664,6 +728,7 @@ function ReturnIcon() {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+
       <path
         d="M3 6.5H9C11.2 6.5 13 8.3 13 10.5V11.5"
         stroke="currentColor"
@@ -689,6 +754,7 @@ function BoxIcon() {
         strokeWidth="1.2"
         strokeLinejoin="round"
       />
+
       <path
         d="M2.8 5L8 7.5L13.2 5M8 7.5V13.2"
         stroke="currentColor"
@@ -715,12 +781,14 @@ function AlertIcon() {
         stroke="currentColor"
         strokeWidth="1.2"
       />
+
       <path
         d="M8 5V8.5"
         stroke="currentColor"
         strokeWidth="1.2"
         strokeLinecap="round"
       />
+
       <circle cx="8" cy="11" r="0.7" fill="currentColor" />
     </svg>
   );
