@@ -14,7 +14,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Nimbus Nest Support",
-  description: "Ask about Nimbus Nest bundles, shipping, returns, and warranty.",
+  description:
+    "AI-powered customer support assistant for Nimbus Nest, built to answer questions using the business's own knowledge base.",
 };
 
 export default function RootLayout({
